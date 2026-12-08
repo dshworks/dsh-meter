@@ -25,11 +25,11 @@
   (12:00 Beijing), per both pricing pages. Only the standalone Search and
   Fetch APIs still bill per request. A search now bills only if it was
   dispatched inside [2026-10-31 16:00 UTC, 2026-11-18 04:00 UTC); the
-  card marks every other one free. dsh 0.2.2-rc.4 and later search a
-  DeepSeek conversation this way (upgrade guide
-  `web-search-deepseek-model-default`). From 0.2.2-alpha.2 through rc.3
-  the default was the DeepSeek Search API, which still bills and which
-  the log cannot attribute; the READMEs say so.
+  card marks every other one free. Every dsh release but 0.2.2-rc.2 to
+  rc.4 searches a DeepSeek conversation this way (rc.5: upgrade guide
+  `web-search-deepseek-model-default`). Those three, published under
+  `next` only, defaulted to the DeepSeek Search API, which still bills and
+  which the log cannot attribute; the READMEs say so.
 - **The daily pricing check reads the free-from note**, in both locales.
   A moved date is drift, and so is a note gone, since that may mean
   per-request billing is back. Before this, the 11-18 change passed the

@@ -138,11 +138,11 @@ DeepSeek 公布的是**两张互相独立的价目表**——国际站按美元�
 | Search API | $0.75 / ¥5 |
 | Fetch API | $0.75 / ¥5 |
 
-dsh 0.2.2-rc.4 起，DeepSeek 模型对话里的搜索走免费的这条路：每个查询是一次发往 DeepSeek Messages 接口、带服务端 `web_search` 工具的辅助请求，最多可执行 5 次搜索（`max_uses`）。会话日志记录了这次请求（`web/deepseek-search-llm-request`），却不记录实际执行了几次搜索。
+除 0.2.2-rc.2 到 rc.4 之外，dsh 各版本在 DeepSeek 模型对话里的搜索都走免费的这条路：每个查询是一次发往 DeepSeek Messages 接口、带服务端 `web_search` 工具的辅助请求，最多可执行 5 次搜索（`max_uses`）。会话日志记录了这次请求（`web/deepseek-search-llm-request`），却不记录实际执行了几次搜索。
 
 会话一旦发生搜索，卡片上就会出现一行**网页搜索**：在收费时段内发出的请求按 5 次计，显示一个带 `≤` 的上限，不计入会话总额；其余的标为免费。有两样它完全看不到：
 
-- **走 DeepSeek Search API 的搜索。** 它是 dsh 0.2.2-alpha.2 到 0.2.2-rc.3 的默认值，在非 DeepSeek 的模型路由上仍是默认值，也可以在「网页搜索提供方」菜单里选中。这些调用仍按次计费，而日志里没有任何信息表明是 DeepSeek 提供的服务，所以电表不计。
+- **走 DeepSeek Search API 的搜索。** 它是 dsh 0.2.2-rc.2 到 rc.4 的默认值（这三版只发布在 `next`）；rc.5 起在非 DeepSeek 的模型路由上是默认值，也可以在「网页搜索提供方」菜单里选中。这些调用仍按次计费，而日志里没有任何信息表明是 DeepSeek 提供的服务，所以电表不计。
 - **辅助请求自身的 token。** 11-18 之后，搜索的费用就是这部分 token，而 dsh 不记录。
 
 默认的网页抓取走普通 HTTP，不经过 DeepSeek，不计费。

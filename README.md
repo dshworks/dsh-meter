@@ -203,8 +203,9 @@ a result:
 | Search API | $0.75 / ¥5 |
 | Fetch API | $0.75 / ¥5 |
 
-dsh 0.2.2-rc.4 and later search a conversation on a DeepSeek model the
-free way: each query is one auxiliary request to DeepSeek's Messages API
+dsh searches a conversation on a DeepSeek model the free way in every
+release but 0.2.2-rc.2 to rc.4: each query is one auxiliary request to
+DeepSeek's Messages API
 with the server-side `web_search` tool, which may run up to 5 searches
 (`max_uses`). The session log records the request
 (`web/deepseek-search-llm-request`) but not how many searches it ran.
@@ -214,10 +215,10 @@ dispatched inside the billed window counts at 5 searches, a ceiling
 marked `≤` and kept out of the session total; any other is free. Two
 things it cannot see at all:
 
-- **Searches through the DeepSeek Search API.** It was dsh's default from
-  0.2.2-alpha.2 through 0.2.2-rc.3, it is still the default on routes
-  that are not DeepSeek's, and the Web search provider menu can select
-  it. Those calls still bill per request, and they leave nothing in the
+- **Searches through the DeepSeek Search API.** It was dsh's default in
+  0.2.2-rc.2 to rc.4, published under `next` only; from rc.5 it is the
+  default on routes that are not DeepSeek's, and the Web search provider
+  menu can select it. Those calls still bill per request, and they leave nothing in the
   log that says DeepSeek served them, so the meter does not count them.
 - **The auxiliary request's own tokens.** Since 11-18 they are what a
   search costs, and dsh does not log them.

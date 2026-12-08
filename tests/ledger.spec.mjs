@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import {
-  RATES, REQUEST_RATES, SEARCH_FETCH_FROM, TIME_OF_USE_FROM, V41_FLASH_FROM,
+  RATES, REQUEST_RATES, SEARCH_FETCH_FROM, SEARCH_FREE_FROM, TIME_OF_USE_FROM, V41_FLASH_FROM,
   billedTokens, foldEvent, init, rateOf, schema, stateSchema, view,
 } from '../lib/core.js'
 
@@ -323,6 +323,16 @@ describe('web search', () => {
     expect(value.money.usd.search.upTo).toBe(0)
     expect(value.money.usd.search.waivedUpTo).toBeCloseTo(5 * perSearch('usd'), 10)
     expect(value.money.cny.search.waivedUpTo).toBeCloseTo(5 * perSearch('cny'), 10)
+  })
+
+  it('stops billing at 04:00 UTC on 2026-11-18 exactly, when model-run searches went free', () => {
+    expect(SEARCH_FREE_FROM).toBe(Date.UTC(2026, 10, 18, 4, 0, 0))
+    expect(view(fold([searchRequest(SEARCH_FREE_FROM - 1)])).search.billedRequests).toBe(1)
+    expect(view(fold([searchRequest(SEARCH_FREE_FROM)])).search.billedRequests).toBe(0)
+    const value = view(fold([searchRequest(billed), searchRequest(SEARCH_FREE_FROM + 86_400_000, { maxUses: 3 })]))
+    expect(value.search).toEqual({ requests: 2, upTo: 8, billedRequests: 1, billedUpTo: 5 })
+    expect(value.money.usd.search.upTo).toBeCloseTo(5 * perSearch('usd'), 10)
+    expect(value.money.usd.search.waivedUpTo).toBeCloseTo(3 * perSearch('usd'), 10)
   })
 
   it('bills from 16:00 UTC on 2026-10-31 exactly, not a millisecond before', () => {

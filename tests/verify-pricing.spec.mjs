@@ -1,10 +1,10 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
 
-import { REQUEST_RATES, SEARCH_FETCH_FROM } from '../lib/core.js'
+import { REQUEST_RATES, SEARCH_FETCH_FROM, SEARCH_FREE_FROM } from '../lib/core.js'
 import {
   fetchPage, hasPricingTable, holidayCalendarAlarm, requestRateDrift, scrape, scrapeHolidaysOffPeak,
-  scrapeHolidaysOffPeakCn, scrapeRequestRates, scrapeSearchBillingFrom, scrapeWeekdayOnly,
-  scrapeWeekdayOnlyCn, scrapeWindows, scrapeWindowsCn,
+  scrapeHolidaysOffPeakCn, scrapeRequestRates, scrapeSearchBillingFrom, scrapeSearchFreeFrom, scrapeWeekdayOnly,
+  scrapeWeekdayOnlyCn, scrapeWindows, scrapeWindowsCn, searchFreeDrift,
 } from '../scripts/verify-pricing.mjs'
 
 /**
@@ -225,10 +225,10 @@ describe('the holiday clause', () => {
   })
 
   it('warns a month before the holiday calendar runs out, and not before', () => {
-    // CN_HOLIDAYS_THROUGH is 2026-12-31 on the Beijing calendar.
-    expect(holidayCalendarAlarm(Date.UTC(2026, 8, 29, 12, 0))).toBeNull()
-    expect(holidayCalendarAlarm(Date.UTC(2026, 10, 30, 15, 59))).toBeNull()   // Beijing 11-30 23:59
-    expect(holidayCalendarAlarm(Date.UTC(2026, 10, 30, 16, 0))).toMatch(/2026-12-31.*2027/)   // Beijing 12-01 00:00
+    // CN_HOLIDAYS_THROUGH is 2027-12-31 on the Beijing calendar.
+    expect(holidayCalendarAlarm(Date.UTC(2026, 11, 7, 12, 0))).toBeNull()
+    expect(holidayCalendarAlarm(Date.UTC(2027, 10, 30, 15, 59))).toBeNull()   // Beijing 11-30 23:59
+    expect(holidayCalendarAlarm(Date.UTC(2027, 10, 30, 16, 0))).toMatch(/2027-12-31.*2028/)   // Beijing 12-01 00:00
   })
 })
 
@@ -325,6 +325,43 @@ const CN_REQUESTS_1113 = '<table><thead><tr><th>项目</th><th>计费单位</th>
   + '<tr><td>网页抓取</td><td>每 1,000 次</td><td>5元</td></tr></tbody></table>'
   + '<table><thead><tr><th>项目</th><th>计费单位</th><th>价格</th></tr></thead><tbody><tr><td><a href="/zh-cn/guides/document_parsing">文件解析</a>、<a href="/zh-cn/guides/ocr">OCR API</a></td><td>每 1,000 页</td><td>1.5元</td></tr></tbody></table>'
   + '<table><thead><tr><th>API</th><th>计费单位</th><th>刊例价</th><th>限时折扣价（5 折）</th></tr></thead><tbody><tr><td><a href="/zh-cn/guides/tts">语音合成（TTS）</a></td><td>每 10,000 字符</td><td>3元</td><td>1.5元</td></tr><tr><td><a href="/zh-cn/guides/asr">语音识别（ASR）</a></td><td>每小时音频</td><td>0.78元</td><td>0.39元</td></tr></tbody></table>'
+
+/**
+ * Both pages as served on 2026-12-07, after the 2026-11-18 change: the table
+ * covers the standalone APIs only, and a note says model-run searches no
+ * longer bill per request. Copied from the live markup.
+ */
+const EN_REQUESTS_1118 = '<p>The <a href="/guides/search/">Search and Fetch APIs</a> are billed per use.</p>'
+  + '<table><thead><tr><th>Item</th><th>Unit</th><th>Price</th></tr></thead><tbody><tr><td>Search API (text)</td><td>Per 1,000 successful requests</td><td>$0.75</td></tr><tr><td>Fetch API</td><td>Per 1,000 successful requests</td><td>$0.75</td></tr></tbody></table>'
+  + '<p>For the billing rules, see <a href="/guides/search/">Search &amp; Fetch</a>.</p>'
+  + '<p>Starting 12:00 on November 18, 2026 (Beijing Time, UTC+8), the server-side search and web fetch tool calls triggered when calling the model are no longer billed; the results they return are appended to the model context and billed as model token usage. Server-side search is triggered when you use the <a href="/guides/web_tools/">web tools</a>, the <a href="/guides/anthropic_api/#server-tool-usage"><code>web_search</code> tool in the Anthropic API</a> or the <a href="/guides/responses_api/#tools"><code>web_search</code> tool in the Responses API</a>.</p>'
+const CN_REQUESTS_1118 = '<p><a href="/zh-cn/guides/search/">Search 与 Fetch API</a> 按次计费。</p>'
+  + '<table><thead><tr><th>项目</th><th>计费单位</th><th>价格</th></tr></thead><tbody><tr><td>Search API（文字）</td><td>每 1,000 次成功请求</td><td>5元</td></tr><tr><td>Fetch API</td><td>每 1,000 次成功请求</td><td>5元</td></tr></tbody></table>'
+  + '<p>计费规则见 <a href="/zh-cn/guides/search/">网页搜索与抓取</a>。</p>'
+  + '<p>自北京时间 2026 年 11 月 18 日 12:00 起，调用模型时触发的服务端搜索、网页抓取，其工具调用本身不再计费；工具返回的结果会拼接到模型上下文中参与推理，按模型 Token 用量计费。使用以下接口时会触发服务端搜索：<a href="/zh-cn/guides/web_tools/">联网工具</a>、<a href="/zh-cn/guides/anthropic_api/#server-tool-usage">Anthropic API 的 <code>web_search</code> 工具</a>、<a href="/zh-cn/guides/responses_api/#tools">Responses API 的 <code>web_search</code> 工具</a>。</p>'
+
+describe('model-run searches, free from 2026-11-18', () => {
+  it('reads the 2026-11-18 tables and the free-from note in both locales, as 04:00 UTC', () => {
+    expect(SEARCH_FREE_FROM).toBe(Date.UTC(2026, 10, 18, 4, 0, 0))
+    expect(scrapeRequestRates(EN_REQUESTS_1118)).toEqual({ search: { per: 1000, price: 0.75 }, fetch: { per: 1000, price: 0.75 } })
+    expect(scrapeRequestRates(CN_REQUESTS_1118)).toEqual({ search: { per: 1000, price: 5 }, fetch: { per: 1000, price: 5 } })
+    expect(scrapeSearchFreeFrom(EN_REQUESTS_1118)).toBe(SEARCH_FREE_FROM)
+    expect(scrapeSearchFreeFrom(CN_REQUESTS_1118)).toBe(SEARCH_FREE_FROM)
+    expect(searchFreeDrift(scrapeSearchFreeFrom(EN_REQUESTS_1118), 'usd')).toEqual([])
+    expect(searchFreeDrift(scrapeSearchFreeFrom(CN_REQUESTS_1118), 'cny')).toEqual([])
+  })
+
+  it('does not read the old free-until note as the free-from one', () => {
+    expect(scrapeSearchFreeFrom(EN_REQUESTS)).toBeNull()
+    expect(scrapeSearchFreeFrom(CN_REQUESTS)).toBeNull()
+    expect(scrapeSearchFreeFrom(EN_REQUESTS_1113)).toBeNull()
+  })
+
+  it('names a note gone, since billing may be back, and a moved date', () => {
+    expect(searchFreeDrift(null, 'usd').join('\n')).toMatch(/no longer billed per request is gone from the usd page/)
+    expect(searchFreeDrift(SEARCH_FREE_FROM + 3_600_000, 'cny').join('\n')).toMatch(/card says \*\*2026-11-18T04:00:00\.000Z\*\*, DeepSeek says \*\*2026-11-18T05:00:00\.000Z\*\*/)
+  })
+})
 
 describe('the per-request card', () => {
   const before = SEARCH_FETCH_FROM - 86_400_000

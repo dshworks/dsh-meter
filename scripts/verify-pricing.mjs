@@ -35,7 +35,7 @@ import { pathToFileURL } from 'node:url'
 
 import {
   BEIJING_OFFSET_MS, CN_HOLIDAYS_THROUGH, CN_HOLIDAY_PERIODS, PEAK_WINDOWS_UTC, RATES,
-  REQUEST_RATES, REQUEST_RATE_UNIT, SEARCH_FETCH_FROM,
+  REQUEST_RATES, REQUEST_RATE_UNIT, SEARCH_FETCH_FROM, SEARCH_FREE_FROM,
 } from '../lib/core.js'
 
 /**
@@ -233,6 +233,46 @@ export function scrapeSearchBillingFrom(html) {
     return Date.UTC(Number(cn[1]), Number(cn[2]) - 1, Number(cn[3]), Number(cn[4]), Number(cn[5])) - BEIJING_OFFSET_MS
   }
   return null
+}
+
+/**
+ * When the pricing note says model-run searches stopped billing per request,
+ * as a UTC instant: "Starting 12:00 on November 18, 2026 (Beijing Time,
+ * UTC+8), the server-side search and web fetch tool calls triggered when
+ * calling the model are no longer billed" and 「自北京时间 2026 年 11 月 18 日
+ * 12:00 起，调用模型时触发的服务端搜索、网页抓取，其工具调用本身不再计费」.
+ * @param {string} html - one pricing page.
+ * @returns {number|null} epoch ms, or null when the page carries no such note.
+ */
+export function scrapeSearchFreeFrom(html) {
+  const page = text(html)
+  const en = /Starting (\d{1,2}):(\d{2}) on ([A-Za-z]+) (\d{1,2}), (\d{4}) \(Beijing Time[^)]*\),[^.;]*?\bno longer billed/i.exec(page)
+  if (en !== null) {
+    const month = MONTHS.indexOf(en[3].toLowerCase())
+    if (month < 0) throw new Error(`the free-search note names a month it cannot read: "${en[0]}"`)
+    return Date.UTC(Number(en[5]), month, Number(en[4]), Number(en[1]), Number(en[2])) - BEIJING_OFFSET_MS
+  }
+  const cn = /自北京时间\s*(\d{4})\s*年\s*(\d{1,2})\s*月\s*(\d{1,2})\s*日\s*(\d{1,2}):(\d{2})\s*起[^。；]*?不再计费/.exec(page)
+  if (cn !== null) {
+    return Date.UTC(Number(cn[1]), Number(cn[2]) - 1, Number(cn[3]), Number(cn[4]), Number(cn[5])) - BEIJING_OFFSET_MS
+  }
+  return null
+}
+
+/**
+ * The free-search half, for one locale. The card stops billing dsh's searches
+ * at `SEARCH_FREE_FROM` on the strength of one note; if the note leaves the
+ * page, billing may have resumed and the card would be undercounting, so its
+ * absence is drift, unlike the old free-until note's.
+ * @param {number|null} freeFrom - `scrapeSearchFreeFrom` of the page.
+ * @param {string} currency - `usd` or `cny`.
+ * @returns {string[]} one line per disagreement; empty in sync.
+ */
+export function searchFreeDrift(freeFrom, currency) {
+  const card = new Date(SEARCH_FREE_FROM).toISOString()
+  if (freeFrom === null) return [`the note saying searches the model runs are no longer billed per request is gone from the ${currency} page — the card bills none from **${card}**; check whether per-request billing is back`]
+  if (freeFrom !== SEARCH_FREE_FROM) return [`model-run searches free from (${currency} page): card says **${card}**, DeepSeek says **${new Date(freeFrom).toISOString()}**`]
+  return []
 }
 
 /**
@@ -505,7 +545,9 @@ async function main() {
       process.exit(2)
     }
     drift.push(...requestRateDrift(requests, scrapeSearchBillingFrom(html), currency, Date.now()))
-    note(`checked ${currency} per-request card: ${Object.keys(requests).join(', ')}`)
+    const freeFrom = scrapeSearchFreeFrom(html)
+    drift.push(...searchFreeDrift(freeFrom, currency))
+    note(`checked ${currency} per-request card: ${Object.keys(requests).join(', ')}; model-run search free from ${freeFrom === null ? 'NOT STATED' : new Date(freeFrom).toISOString()}`)
   }
 
   try {
@@ -556,7 +598,7 @@ async function main() {
 
   process.stdout.write(`\nDeepSeek's published pricing no longer matches \`lib/core.js\`:\n\n${drift.map(line => `- ${line}`).join('\n')}\n\n`)
   process.stdout.write(`Sources: ${Object.values(PAGES).join(' , ')}\n\n`)
-  process.stdout.write('Fix the \`PRICING-TABLE\` block (or `REQUEST_RATES` / `SEARCH_FETCH_FROM`) in `lib/core.js`, run `npm run build`, and check `tests/tariff.spec.mjs` still holds — it pins invariants (off-peak is half of peak, the cache discount) that a new card can break.\n')
+  process.stdout.write('Fix the \`PRICING-TABLE\` block (or `REQUEST_RATES` / `SEARCH_FETCH_FROM` / `SEARCH_FREE_FROM`) in `lib/core.js`, run `npm run build`, and check `tests/tariff.spec.mjs` still holds — it pins invariants (off-peak is half of peak, the cache discount) that a new card can break.\n')
   process.exit(1)
 }
 

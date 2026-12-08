@@ -286,10 +286,12 @@ describe('the cache tip speaks about the session\'s own model', () => {
 
 describe('the Chinese public holiday rule', () => {
   it('copies each festival from the State Council notice, day counts included', () => {
-    // 国办发明电〔2025〕7号: 元旦 共3天, 春节 共9天, 清明节 共3天, 劳动节 共5天,
-    // 端午节 共3天, 中秋节 共3天, 国庆节 共7天. A mistyped end date changes the count.
+    // 国办发明电〔2025〕7号 (2026): 元旦 共3天, 春节 共9天, 清明节 共3天, 劳动节 共5天,
+    // 端午节 共3天, 中秋节 共3天, 国庆节 共7天. 国办发明电〔2026〕10号 (2027): 元旦 共3天,
+    // 春节 共9天, 清明节 共3天, 劳动节 共5天, 端午节 共1天, 中秋节 共1天, 国庆节 共7天.
+    // A mistyped end date changes the count.
     const days = CN_HOLIDAY_PERIODS.map(([first, last]) => (Date.parse(last) - Date.parse(first)) / 86_400_000 + 1)
-    expect(days).toEqual([3, 9, 3, 5, 3, 3, 7])
+    expect(days).toEqual([3, 9, 3, 5, 3, 3, 7, 3, 9, 3, 5, 1, 1, 7])
     for (const [first, last] of CN_HOLIDAY_PERIODS) expect(last <= CN_HOLIDAYS_THROUGH).toBe(true)
     const sorted = [...CN_HOLIDAY_PERIODS].sort(([a], [b]) => a.localeCompare(b))
     expect(CN_HOLIDAY_PERIODS).toEqual(sorted)
@@ -320,6 +322,18 @@ describe('the Chinese public holiday rule', () => {
     // peak on Monday to Friday only and every weekend off-peak.
     expect(tariffAt(utc(2026, 10, 10, 2, 0))).toBe('offpeak')
     expect(tariffAt(utc(2026, 9, 20, 2, 0))).toBe('offpeak')
+  })
+
+  it('bills the one-day 2027 festivals off-peak, and the weekdays around them peak', () => {
+    // 端午节 Wed 2027-06-09 and 中秋节 Wed 2027-09-15 are single days in 2027.
+    expect(tariffAt(utc(2027, 6, 9, 2, 0))).toBe('offpeak')
+    expect(tariffAt(utc(2027, 9, 15, 7, 0))).toBe('offpeak')
+    expect(tariffAt(utc(2027, 6, 8, 2, 0))).toBe('peak')        // Tue before 端午
+    expect(tariffAt(utc(2027, 6, 10, 2, 0))).toBe('peak')       // Thu after it
+    expect(tariffAt(utc(2027, 2, 5, 2, 0))).toBe('offpeak')     // Fri, 除夕
+    // 调休 working days Sun 2027-01-31 and Sat 2027-05-08 stay weekend off-peak.
+    expect(tariffAt(utc(2027, 1, 31, 2, 0))).toBe('offpeak')
+    expect(tariffAt(utc(2027, 5, 8, 2, 0))).toBe('offpeak')
   })
 
   it('counts National Day down to the Thursday after it, not to nothing', () => {

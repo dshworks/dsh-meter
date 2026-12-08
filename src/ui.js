@@ -59,9 +59,9 @@ const en = {
   'meter.search': 'web search',
   'meter.searchCount': '{count} req',
   'meter.free': 'free',
-  'meter.searchFree': 'DeepSeek web search is free until {date}. At {rate} per 1,000, these {count} would bill at most {amount}.',
+  'meter.searchFree': 'DeepSeek does not bill these {count} web search requests per search: the model ran them server-side. Only the tokens their results add are billed, and dsh does not log those.',
   'meter.searchCeiling': '{count} web search requests can run up to {upTo} billed searches. The log does not say how many did, so {amount} is a ceiling, kept out of the total.',
-  'meter.requestRates': 'Web search and fetch: {search} and {fetch} per 1,000 successful requests, from {date}. Failed and empty ones are free.',
+  'meter.requestRates': 'Search and Fetch API: {search} and {fetch} per 1,000 successful requests. Searches the model runs server-side, dsh\'s default, are free from {date}; their tokens still bill.',
 
   // The settings section: the same instrument, readable before a session exists.
   'meter.nav': 'Meter',
@@ -123,9 +123,9 @@ const zh = {
   'meter.search': '网页搜索',
   'meter.searchCount': '{count} 次',
   'meter.free': '免费',
-  'meter.searchFree': 'DeepSeek 网页搜索 {date} 前免费。按每 1,000 次 {rate} 计，这 {count} 次最多计费 {amount}。',
+  'meter.searchFree': '这 {count} 次网页搜索请求由模型在服务端执行，DeepSeek 不按次计费；只按结果带来的 Token 计费，而 dsh 不记录这部分 Token。',
   'meter.searchCeiling': '这 {count} 次网页搜索请求最多执行 {upTo} 次计费搜索。日志不记录实际次数，所以 {amount} 是上限，不计入总额。',
-  'meter.requestRates': '网页搜索与抓取：每 1,000 次成功请求分别 {search}、{fetch}，{date} 起计费；失败或无结果不计费。',
+  'meter.requestRates': 'Search 与 Fetch API：每 1,000 次成功请求分别 {search}、{fetch}。模型在服务端执行的搜索（dsh 默认）{date} 起不再按次计费，结果的 Token 照常计费。',
 
   'meter.nav': '峰谷价',
   'meter.now': '当前',
@@ -473,8 +473,8 @@ function BreakdownRow({ label, tokens, detail, cost, costText, ceiling, currency
   )
 }
 
-/** When per-request billing starts, on the reader's own clock. */
-const searchBillingDate = () => new Date(SEARCH_FETCH_FROM)
+/** When model-run searches stopped billing per request, on the reader's own clock. */
+const searchFreeDate = () => new Date(SEARCH_FREE_FROM)
   .toLocaleString(undefined, { month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit' })
 
 /** The account row: what is left, and how much of it expires. */
@@ -545,12 +545,7 @@ function MeterCard({ value, balance, currency, now, t, position }) {
   const search = value.search
   const freeSearches = search === undefined ? 0 : search.requests - search.billedRequests
   if (freeSearches > 0) {
-    notes.push(t('meter.searchFree', {
-      date: searchBillingDate(),
-      rate: formatRate(REQUEST_RATES.search[currency], currency),
-      count: freeSearches,
-      amount: formatMoney(priced.search.waivedUpTo, currency),
-    }))
+    notes.push(t('meter.searchFree', { count: freeSearches }))
   }
   if (search !== undefined && search.billedRequests > 0) {
     notes.push(t('meter.searchCeiling', {
@@ -892,7 +887,7 @@ function RateTable({ currency, t }) {
     React.createElement('div', { className: 'dshMeterNote' }, t('meter.requestRates', {
       search: formatRate(REQUEST_RATES.search[currency], currency),
       fetch: formatRate(REQUEST_RATES.fetch[currency], currency),
-      date: searchBillingDate(),
+      date: searchFreeDate(),
     })),
   )
 }

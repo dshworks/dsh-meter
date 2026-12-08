@@ -25,8 +25,8 @@ only the standalone Search and Fetch APIs bill per request. The card counts
 dsh's DeepSeek search requests from the session log, shows the billed window's
 cost as a ceiling (`max_uses` searches each) beside the token total and never
 inside it, and marks the rest free. Searches through the DeepSeek Search API
-(dsh's default from 0.2.2-alpha.2 through rc.3) are not visible in the log and
-not counted.
+(dsh's default in 0.2.2-rc.2 to rc.4, published under `next` only) are not
+visible in the log and not counted.
 
 Money is computed against both published rate cards (USD for the
 international platform, CNY for the mainland one). They are independent

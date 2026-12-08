@@ -283,9 +283,37 @@
         {
           "first": "2026-10-01",
           "last": "2026-10-07"
+        },
+        {
+          "first": "2027-01-01",
+          "last": "2027-01-03"
+        },
+        {
+          "first": "2027-02-05",
+          "last": "2027-02-13"
+        },
+        {
+          "first": "2027-04-03",
+          "last": "2027-04-05"
+        },
+        {
+          "first": "2027-05-01",
+          "last": "2027-05-05"
+        },
+        {
+          "first": "2027-06-09",
+          "last": "2027-06-09"
+        },
+        {
+          "first": "2027-09-15",
+          "last": "2027-09-15"
+        },
+        {
+          "first": "2027-10-01",
+          "last": "2027-10-07"
         }
       ],
-      "throughBeijing": "2026-12-31",
+      "throughBeijing": "2027-12-31",
       "source": "https://www.gov.cn/zhengce/content/202511/content_7047090.htm",
       "note": "Chinese public holidays bill off-peak for all 24 hours on the Beijing calendar. DeepSeek added the clause to the pricing footnote between 2026-09-18 and 2026-09-19 with no effective date and no announcement. Each period is a festival's whole announced holiday, first to last day inclusive (National Day 2026 is 10-01 to 10-07), read that way rather than as the statutory days alone; make-up working days that fall on a weekend stay off-peak, as the page words it. Neither reading had been checked against a bill when this was published. Past throughBeijing the calendar is unknown: treat it as unpublished, not as \"no holidays\"."
     },

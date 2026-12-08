@@ -160,7 +160,7 @@ half of peak — and on pro still above the flat rate it replaced, by about
 
 **Chinese public holidays bill off-peak all day.** The pricing footnote
 gained that clause between 2026-09-18 and 2026-09-19, with no date and no
-announcement. The meter carries the State Council's 2026 calendar, each
+announcement. The meter carries the State Council's 2026 and 2027 calendars, each
 festival's whole 放假 period (National Day is October 1–7), and its daily
 pricing check fails before that calendar runs out. Make-up working days
 that fall on a weekend stay off-peak, as the page words it. Both readings
@@ -192,31 +192,35 @@ and only until it took effect; the live page now states just the settled
 rule, so the announcement survives at
 [the archived page](https://web.archive.org/web/20260822141620/https://api-docs.deepseek.com/quick_start/pricing/).
 
-**Web search bills per request from 2026-10-31 16:00 UTC** (00:00
-Beijing, November 1). dsh's own searches already go through DeepSeek's
-Search and Fetch APIs and are free until then, the pricing page says.
-After that, a request bills only when it returns a result; failed and
-empty ones are free.
+**Searches the model runs are free from 2026-11-18 04:00 UTC** (12:00
+Beijing). DeepSeek billed them per request from 2026-10-31 16:00 UTC
+(00:00 Beijing, November 1) until then, and not before. Since 11-18
+only the standalone APIs bill per request, and only requests that return
+a result:
 
 | | per 1,000 successful requests |
 |---|---|
-| Search | $0.75 / ¥5 |
-| Fetch | $0.75 / ¥5 |
+| Search API | $0.75 / ¥5 |
+| Fetch API | $0.75 / ¥5 |
 
-The card shows a **web search** row once a session searches: free
-before that instant, then a ceiling marked `≤`, kept out of the session
-total. It is a ceiling because of what dsh writes down. With the shipped
-search setting, each query is one auxiliary request to DeepSeek's
-Messages API, which may run up to 5 searches (`max_uses`). The session
-log records the request (`web/deepseek-search-llm-request`) but not how
-many searches it ran, so the meter counts each request at 5. Two things it
-cannot see at all:
+dsh 0.2.2-rc.4 and later search a conversation on a DeepSeek model the
+free way: each query is one auxiliary request to DeepSeek's Messages API
+with the server-side `web_search` tool, which may run up to 5 searches
+(`max_uses`). The session log records the request
+(`web/deepseek-search-llm-request`) but not how many searches it ran.
 
-- **The opt-in switch, "Use the new Web Search API"** (the Web search
-  settings page, dsh 0.2.1 and later). Those calls leave nothing in the
-  log that says DeepSeek served them rather than another provider, so the
-  meter does not count them.
-- **The auxiliary request's own tokens.** dsh does not log them either.
+The card shows a **web search** row once a session searches. A request
+dispatched inside the billed window counts at 5 searches, a ceiling
+marked `≤` and kept out of the session total; any other is free. Two
+things it cannot see at all:
+
+- **Searches through the DeepSeek Search API.** It was dsh's default from
+  0.2.2-alpha.2 through 0.2.2-rc.3, it is still the default on routes
+  that are not DeepSeek's, and the Web search provider menu can select
+  it. Those calls still bill per request, and they leave nothing in the
+  log that says DeepSeek served them, so the meter does not count them.
+- **The auxiliary request's own tokens.** Since 11-18 they are what a
+  search costs, and dsh does not log them.
 
 The default fetch provider is plain HTTP, not DeepSeek's, so it bills
 nothing.
@@ -477,7 +481,7 @@ the argument for taking the keyboard away from all of us.
 | Cache writes | Folded into the miss bucket. DeepSeek publishes no separate write price and bills a first-time prompt at the miss rate; the DeepSeek adapter never reports one |
 | Failed requests | A step's usage chunk is counted even when the request then fails; the finalized message REPLACES that sample rather than adding to it, including when the message names a different model than the request header did |
 | Unknown models | Counted and named, never priced. A model with no published rate contributes tokens and requests to the readout and zero money, and the card says so |
-| Web search | One `web/deepseek-search-llm-request` per query sent to a deepseek.com host, counted at its `max_uses` and priced per request from 2026-10-31 16:00 UTC. A ceiling, shown beside the total and never inside it; a search through a relay is not counted |
+| Web search | One `web/deepseek-search-llm-request` per query sent to a deepseek.com host, counted at its `max_uses` and priced per request from 2026-10-31 16:00 UTC until 2026-11-18 04:00 UTC, when searches the model runs went free. A ceiling, shown beside the total and never inside it; a search through a relay is not counted |
 | Durability | One session projection (`costMeter`), folded from the log. It survives paging, compaction, a reload, and a server restart, and rides the standard projection cache |
 
 ## Model Experience
@@ -593,10 +597,10 @@ because nobody opened a PR this week. It runs on its own daily schedule.
   their model named; the card reports them as unpriced instead of quietly
   applying DeepSeek's rates to someone else's API.
 - **Web search is a ceiling, and only half visible.** Each DeepSeek search
-  request counts at the most it can bill, because the log does not say how
-  many searches ran. Calls made with "Use the new Web Search API" switched
-  on, and the tokens of each search's auxiliary request, are not in the
-  log.
+  request in the billed window counts at the most it can bill, because the
+  log does not say how many searches ran. Calls through the DeepSeek
+  Search API, which still bill per request, and the tokens of each
+  search's auxiliary request are not in the log.
 - **The rate card is compiled in.** DeepSeek changes prices; this plugin
   ships the time-of-use card as re-checked on 2026-08-17 and needs a
   release to follow the next change.

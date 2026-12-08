@@ -626,9 +626,11 @@ const WEEKEND_OFFPEAK_FROM = Date.UTC(2026, 7, 22, 16, 0, 0)
  * the rule, Mid-Autumn on Fri 2026-09-25, came after the page changed, and
  * every earlier 2026 holiday predates time-of-use billing itself.
  *
- * The dates are the State Council's (国办发明电〔2025〕7号,
- * https://www.gov.cn/zhengce/content/202511/content_7047090.htm), copied as
- * the whole 放假 period of each festival, first day to last, Beijing dates.
+ * The dates are the State Council's — 2026 from 国办发明电〔2025〕7号
+ * (https://www.gov.cn/zhengce/content/202511/content_7047090.htm), 2027 from
+ * 国办发明电〔2026〕10号 (https://www.gov.cn/zhengce/content/202611/content_7085101.htm,
+ * 2026-11-05) — copied as the whole 放假 period of each festival, first day
+ * to last, Beijing dates.
  * Two readings the footnote leaves open, decided here for the bill to settle:
  *
  * - 法定节假日 is read as the whole announced period (National Day is
@@ -649,10 +651,17 @@ const CN_HOLIDAY_PERIODS = [
   ['2026-06-19', '2026-06-21'],   // 端午节
   ['2026-09-25', '2026-09-27'],   // 中秋节
   ['2026-10-01', '2026-10-07'],   // 国庆节
+  ['2027-01-01', '2027-01-03'],   // 元旦
+  ['2027-02-05', '2027-02-13'],   // 春节
+  ['2027-04-03', '2027-04-05'],   // 清明节
+  ['2027-05-01', '2027-05-05'],   // 劳动节
+  ['2027-06-09', '2027-06-09'],   // 端午节
+  ['2027-09-15', '2027-09-15'],   // 中秋节
+  ['2027-10-01', '2027-10-07'],   // 国庆节
 ]
 
 /** The last Beijing date `CN_HOLIDAY_PERIODS` covers. */
-const CN_HOLIDAYS_THROUGH = '2026-12-31'
+const CN_HOLIDAYS_THROUGH = '2027-12-31'
 
 /**
  * Beijing is UTC+8 with no daylight saving since 1991, so the vendor's clock
@@ -779,6 +788,32 @@ const REQUEST_RATE_UNIT = 1000
  * would cost once it passes.
  */
 const SEARCH_FETCH_FROM = Date.UTC(2026, 9, 31, 16, 0, 0)
+
+/**
+ * And free again from 04:00 UTC on 2026-11-18 — 12:00 Beijing. The pricing
+ * page, both locales, since that change:
+ *
+ *   "Starting 12:00 on November 18, 2026 (Beijing Time, UTC+8), the
+ *    server-side search and web fetch tool calls triggered when calling the
+ *    model are no longer billed; the results they return are appended to the
+ *    model context and billed as model token usage."
+ *   「自北京时间 2026 年 11 月 18 日 12:00 起，调用模型时触发的服务端搜索、网页
+ *    抓取，其工具调用本身不再计费」
+ *
+ * The search guide names dsh's default, "Web search provider" set to DeepSeek
+ * server-side search or Auto, as one of those; that is the request
+ * `foldSearch` counts. Only the opt-in DeepSeek Search API provider still
+ * bills per request, and the log cannot see it (below). So a search bills
+ * only inside [`SEARCH_FETCH_FROM`, `SEARCH_FREE_FROM`).
+ */
+const SEARCH_FREE_FROM = Date.UTC(2026, 10, 18, 4, 0, 0)
+
+/**
+ * Whether DeepSeek billed a model-run search dispatched at this instant.
+ * @param {number} time - epoch ms of the dispatch.
+ * @returns {boolean}
+ */
+const searchBilledAt = (time) => time >= SEARCH_FETCH_FROM && time < SEARCH_FREE_FROM
 
 /**
  * The `max_uses` dsh sends when the event does not say: `DEEPSEEK_DEFAULT_MAX_USES`
@@ -1169,7 +1204,7 @@ function foldSearch(state, event) {
   if (!isDeepSeekEndpoint(event.data?.endpoint)) return state
   const tool = (event.data.body?.tools ?? []).find(entry => entry?.name === 'web_search')
   const upTo = Number.isInteger(tool?.max_uses) && tool.max_uses > 0 ? tool.max_uses : SEARCH_MAX_USES_DEFAULT
-  const period = event.time >= SEARCH_FETCH_FROM ? 'billed' : 'free'
+  const period = searchBilledAt(event.time) ? 'billed' : 'free'
   const search = state.search ?? emptySearch()
   const held = search[period]
   return { ...state, search: { ...search, [period]: { requests: held.requests + 1, upTo: held.upTo + upTo } } }
@@ -1372,8 +1407,8 @@ function view(state, preferred = 'auto') {
 
   // Web search stays out of `cost`: that is an estimate from reported tokens,
   // and these are ceilings — adding one to the other would make the total
-  // neither. Both periods are priced, so the card can show what the free
-  // searches would cost too.
+  // neither. Both periods are priced; `waivedUpTo` is what the free
+  // searches would have cost at the per-request rate.
   const search = state.search ?? emptySearch()
   const ceiling = (count, currency) => round((count * REQUEST_RATES.search[currency]) / REQUEST_RATE_UNIT)
 

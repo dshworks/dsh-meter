@@ -43,6 +43,14 @@
 - `stateVersion` 8: folds cached before this release are recomputed, so
   searches already in a session's log are counted, and those from
   2026-11-18 on are counted free.
+- **Works on dsh 0.3.** The `@deepseek-ai/dsh-session-projection` peer adds
+  `^0.3.0-rc.1`; dsh 0.3.0-rc.4 refused 0.5.5 at `dsh plugin add` (#44).
+  No code change: the projection registration, the session events the fold
+  reads, and the dock and settings slots keep their shape on 0.3. Checked on
+  0.3.0-rc.4 the way users get it: installed with `dsh plugin add` into a
+  fresh `DSH_HOME`, a real headless `deepseek-flash` call and a real web
+  search folded (the search counted free), and the dock line rendered in
+  the Web UI beside dsh's own stats.
 
 ## 0.5.5 - 2026-09-29
 

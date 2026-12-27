@@ -1,5 +1,18 @@
 # Changelog
 
+## Unreleased
+
+### Fixed
+
+- **Installs on dsh 0.4.** The `dsh-session-projection` peer adds
+  `^0.4.0-rc.1`; dsh 0.4.0-rc.1 (npm `latest` since 2026-12-27) refused 0.5.6
+  at `dsh plugin add`. No code change: the projection registry, the prompt
+  section, the route and the two slots keep the shape this plugin uses. Checked
+  on 0.4.0-rc.1 with the packed plugin in a fresh profile: after one real
+  `deepseek-flash` call the stored counts equal the usage dsh reported, the line
+  under the composer shows the cost, the tariff and the next change, and
+  `/dsh-meter/balance` answers with the browser Cookie and 401 without it.
+
 ## 0.5.6 - 2026-12-22
 
 ### Added
